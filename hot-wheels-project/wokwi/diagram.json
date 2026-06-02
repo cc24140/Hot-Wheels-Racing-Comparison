@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "author": "PIETRO PIRES BERTATO",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 19.2,
+      "left": -225.56,
+      "attrs": {
+        "env": "micropython-20231227-v1.22.0"
+      }
+    },
+    {
+      "type": "wokwi-pir-motion-sensor",
+      "id": "pir1",
+      "top": 42.4,
+      "left": -16.98,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-pir-motion-sensor",
+      "id": "pir2",
+      "top": 52,
+      "left": 155.82,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd1",
+      "top": -108.8,
+      "left": -71.2,
+      "attrs": {
+        "pins": "i2c"
+      }
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "servo1",
+      "top": 122,
+      "left": -506,
+      "rotate": 180,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+
+    [ "pir1:VCC", "esp:5V", "red", [ "v105.6", "h-240" ] ],
+    [ "pir2:VCC", "esp:5V", "red", [ "v105.6", "h-412.8", "v-9.6" ] ],
+
+    [ "pir1:GND", "esp:GND.1", "black", [ "v96", "h-278.66", "v-57.6", "h9.6" ] ],
+    [ "pir2:GND", "esp:GND.1", "black", [ "v96", "h-461.06", "v-67.2" ] ],
+
+    [ "pir1:OUT", "esp:12", "magenta", [ "v48", "h-0.14" ] ],
+    [ "pir2:OUT", "esp:14", "orange", [ "v57.6", "h-441.74", "v-48" ] ],
+
+    [ "lcd1:SDA", "esp:21", "yellow", [ "h-48", "v153.8" ] ],
+    [ "lcd1:SCL", "esp:22", "limegreen", [ "h-38.4", "v115.5" ] ],
+    [ "lcd1:GND", "esp:GND.1", "black", [ "h-192", "v19.2" ] ],
+    [ "lcd1:VCC", "esp:5V", "red", [ "h-163.2", "v28.9" ] ],
+
+    [ "servo1:V+", "esp:5V", "red", [] ],
+    [ "servo1:GND", "esp:GND.1", "black", [] ],
+    [ "servo1:PWM", "esp:27", "blue", [] ]
+  ],
+  "dependencies": {}
+}
