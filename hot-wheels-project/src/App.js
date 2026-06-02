@@ -1,33 +1,108 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import mqtt from 'mqtt';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Zap, Clock, BarChart3, Gauge } from 'lucide-react';
 import './App.css';
+
+const MQTT_TOPIC = 'velocidade/carrinho';
+
+const mqttClient = mqtt.connect('wss://615a88cb0705404783bfb16f8937a6f7.s1.eu.hivemq.cloud:8884/mqtt', {
+  username: 'esp32',
+  password: 'Senha123',
+  reconnectPeriod: 2000,
+});
+
+function extrairVelocidade(mensagem) {
+  const match = mensagem.match(/['"]?kmh['"]?\s*:\s*([0-9.]+)/i);
+  return match ? Number(match[1]) : null;
+}
 
 function App() {
   const [isLaunching, setIsLaunching] = useState(false);
   const [launchHistory, setLaunchHistory] = useState([]);
 
+  useEffect(() => {
+    const assinarTopico = () => {
+      mqttClient.subscribe(MQTT_TOPIC, (error) => {
+        if (error) {
+          console.error('Erro ao assinar tópico MQTT:', error);
+        }
+      });
+    };
+
+    const receberMensagem = (topic, payload) => {
+      if (topic !== MQTT_TOPIC) return;
+
+      const mensagem = payload.toString();
+      const velocidade = extrairVelocidade(mensagem);
+
+      if (velocidade === null) return;
+
+      setLaunchHistory(prev => {
+        if (prev.length === 0) {
+          const now = new Date();
+          const timestamp = now.toLocaleTimeString('pt-BR', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+          });
+
+          return [{
+            id: Date.now(),
+            velocity: velocidade,
+            distance: 30,
+            timestamp
+          }];
+        }
+
+        return prev.map((record, index) => (
+          index === 0 ? { ...record, velocity: velocidade } : record
+        ));
+      });
+
+      setIsLaunching(false);
+    };
+
+    if (mqttClient.connected) {
+      assinarTopico();
+    }
+
+    mqttClient.on('connect', assinarTopico);
+    mqttClient.on('message', receberMensagem);
+
+    return () => {
+      mqttClient.off('connect', assinarTopico);
+      mqttClient.off('message', receberMensagem);
+    };
+  }, []);
+
   const launchCar = () => {
+    //fazer a comunicação com o python para lançar aqui o carrinho
     if (isLaunching) return;
     setIsLaunching(true);
 
+    const now = new Date();
+    const timestamp = now.toLocaleTimeString('pt-BR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    });
+
+    setLaunchHistory(prev => [{
+      id: Date.now(),
+      velocity: null,
+      distance: 30,
+      timestamp
+    }, ...prev]);
+
+    mqttClient.publish(MQTT_TOPIC, 'soltar carrinho', (error) => {
+      if (error) {
+        console.error('Erro ao enviar comando MQTT:', error);
+        setIsLaunching(false);
+      }
+    });
+
     setTimeout(() => {
-      const calculatedVelocity = Math.round((Math.random() * 50 + 80) * 10) / 10;
-      const calculatedDistance = Math.round((Math.random() * 30 + 40) * 10) / 10;
-      const now = new Date();
-      const timestamp = now.toLocaleTimeString('pt-BR', {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit'
-      });
-
-      setLaunchHistory(prev => [{
-        id: Date.now(),
-        velocity: calculatedVelocity,
-        distance: calculatedDistance,
-        timestamp
-      }, ...prev]);
-
       setIsLaunching(false);
     }, 2000);
   };
@@ -126,14 +201,16 @@ function App() {
                         <Gauge size={20} className="stat-icon-velocity" />
                         <div>
                           <div className="stat-label">Velocidade</div>
-                          <div className="stat-value velocity">{record.velocity} km/h</div>
+                          <div className="stat-value velocity">
+                            {record.velocity === null ? 'Aguardando...' : `${record.velocity.toFixed(2)} km/h`}
+                          </div>
                         </div>
                       </div>
                       <div className="stat">
                         <Zap size={20} className="stat-icon-distance" />
                         <div>
                           <div className="stat-label">Distância</div>
-                          <div className="stat-value distance">{record.distance} m</div>
+                          <div className="stat-value distance">{record.distance} cm</div>
                         </div>
                       </div>
                     </div>
